@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DriveHost — File Hosting Gratis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">DriveHost</span>
+    </a>
+    <div class="nav-links">
+      <a href="#upload-section" class="nav-link">Upload</a>
+      <a href="#files-section" class="nav-link">My Files</a>
+      <a href="admin.html" class="nav-link nav-admin">Admin</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Free · Fast · Unlimited</p>
+    <h1 class="hero-title">Upload sekali,<br>bagikan selamanya.</h1>
+    <p class="hero-sub">File hosting berbasis Google Drive. Upload file kamu dan dapatkan link download langsung — tanpa login, tanpa batas bandwidth.</p>
+    <a href="#upload-section" class="hero-cta">Mulai Upload ↓</a>
+  </div>
+</header>
+
+<!-- ===== UPLOAD SECTION ===== -->
+<section class="section" id="upload-section">
+  <div class="container">
+    <h2 class="section-title">Upload File</h2>
+
+    <!-- Drop Zone -->
+    <div class="dropzone" id="dropzone">
+      <div class="dz-icon">⬆</div>
+      <p class="dz-title">Seret & lepas file di sini</p>
+      <p class="dz-sub">atau</p>
+      <label class="btn btn-primary" for="fileInput">Pilih File</label>
+      <input type="file" id="fileInput" multiple hidden>
+      <p class="dz-hint">Semua jenis file didukung · Tidak ada batas ukuran</p>
+    </div>
+
+    <!-- Password optional -->
+    <div class="option-row">
+      <label class="option-label">
+        <input type="checkbox" id="usePassword" class="option-check">
+        <span>Proteksi dengan password</span>
+      </label>
+      <input type="password" id="passwordInput" class="option-input" placeholder="Masukkan password..." style="display:none">
+    </div>
+
+    <!-- File Queue -->
+    <div class="file-queue" id="fileQueue" style="display:none">
+      <h3 class="queue-title">Antrian Upload</h3>
+      <ul class="queue-list" id="queueList"></ul>
+      <button class="btn btn-accent" id="uploadAllBtn">Upload Semua</button>
+    </div>
+
+    <!-- Upload Progress -->
+    <div class="upload-progress" id="uploadProgress" style="display:none">
+      <div class="prog-header">
+        <span id="progFilename">Mengupload...</span>
+        <span id="progPercent">0%</span>
+      </div>
+      <div class="prog-bar-track">
+        <div class="prog-bar-fill" id="progBarFill"></div>
+      </div>
+      <p class="prog-status" id="progStatus">Mempersiapkan upload...</p>
+    </div>
+
+    <!-- Result -->
+    <div class="upload-result" id="uploadResult" style="display:none">
+      <div class="result-icon">✓</div>
+      <h3 class="result-title">Upload Berhasil!</h3>
+      <div class="result-files" id="resultFiles"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MY FILES SECTION ===== -->
+<section class="section section-alt" id="files-section">
+  <div class="container">
+    <div class="section-header-row">
+      <h2 class="section-title">File Saya</h2>
+      <button class="btn btn-ghost" id="clearHistoryBtn">Hapus Riwayat</button>
+    </div>
+    <p class="section-desc">Riwayat upload tersimpan di browser ini (IndexedDB). Link tetap aktif selama file ada di Google Drive.</p>
+    <div class="files-grid" id="filesGrid">
+      <div class="empty-state" id="emptyState">
+        <span class="empty-icon">📂</span>
+        <p>Belum ada file yang diupload.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DOWNLOAD MODAL ===== -->
+<div class="modal-overlay" id="downloadModal" style="display:none">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-icon">🔒</div>
+    <h3 class="modal-title">File Terproteksi</h3>
+    <p class="modal-desc">Masukkan password untuk mengakses file ini.</p>
+    <input type="password" class="modal-input" id="modalPasswordInput" placeholder="Password...">
+    <button class="btn btn-accent" id="modalSubmit">Buka File</button>
+    <p class="modal-error" id="modalError" style="display:none">Password salah!</p>
+  </div>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="container">
+    <p>© 2025 DriveHost · Dibangun dengan Google Apps Script + GitHub Pages</p>
+    <p class="footer-note">File disimpan di Google Drive. DriveHost tidak bertanggung jawab atas konten yang diupload pengguna.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

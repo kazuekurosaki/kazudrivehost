@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Download — DriveHost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dl-wrap { max-width: 480px; margin: 120px auto; padding: 0 24px; text-align: center; }
+    .dl-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 48px 36px; }
+    .dl-icon { font-size: 3rem; margin-bottom: 20px; }
+    .dl-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+    .dl-sub { color: var(--text2); font-size: .9rem; margin-bottom: 28px; }
+    .dl-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 16px; color: var(--text); font-family: inherit; font-size: 1rem; outline: none; margin-bottom: 16px; text-align: center; transition: border-color .2s; }
+    .dl-input:focus { border-color: var(--accent); }
+    .dl-error { color: var(--danger); font-size: .85rem; margin-top: 12px; display: none; }
+    .dl-free { margin-top: 12px; }
+    .dl-back { display: block; margin-top: 24px; color: var(--text3); font-size: .85rem; }
+    .dl-back:hover { color: var(--text2); }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="logo"><span class="logo-icon">⬡</span><span class="logo-text">DriveHost</span></a>
+  </div>
+</nav>
+
+<div class="dl-wrap">
+  <div class="dl-card" id="dlCard">
+    <div class="dl-icon" id="dlIcon">📦</div>
+    <h1 class="dl-title" id="dlTitle">Memuat file...</h1>
+    <p class="dl-sub" id="dlSub">Mohon tunggu sebentar.</p>
+    <div id="dlContent"></div>
+    <a href="index.html" class="dl-back">← Kembali ke DriveHost</a>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  KONFIGURASI — WAJIB DIISI (sama dengan app.js)
+// ============================================================
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/MASUKKAN_DEPLOYMENT_ID_ANDA/exec";
+// ============================================================
+
+async function hashPwd(pwd) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pwd));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+function decodeFileId(encoded) {
+  try { return atob(encoded); } catch { return null; }
+}
+
+async function init() {
+  const hash = location.hash.slice(1); // remove #
+  if (!hash) {
+    showError("Link tidak valid.");
+    return;
+  }
+
+  // Parse: encodedId[?pw=1]
+  const [encodedPart, queryPart] = hash.split("?");
+  const params = new URLSearchParams(queryPart || "");
+  const hasPassword = params.get("pw") === "1";
+  const fileId = decodeFileId(encodedPart);
+
+  if (!fileId) {
+    showError("ID file tidak valid.");
+    return;
+  }
+
+  const downloadUrl = "https://drive.google.com/uc?export=download&id=" + fileId;
+  const viewUrl     = "https://drive.google.com/file/d/" + fileId + "/view";
+
+  document.getElementById("dlIcon").textContent = "⬇";
+  document.getElementById("dlTitle").textContent = "Download File";
+
+  if (hasPassword) {
+    // Show password form
+    document.getElementById("dlSub").textContent = "File ini diproteksi password. Masukkan password untuk mengunduh.";
+    const content = document.getElementById("dlContent");
+    content.innerHTML = `
+      <input type="password" class="dl-input" id="pwInput" placeholder="Masukkan password...">
+      <button class="btn btn-accent" style="width:100%" id="pwBtn">🔓 Buka & Download</button>
+      <p class="dl-error" id="pwError">Password salah! Coba lagi.</p>`;
+
+    // We need to verify the hash against the stored one.
+    // Fetch the file metadata from Apps Script to get the stored hash.
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "getFileMeta", fileId }),
+      });
+      const data = await res.json();
+      const storedHash = data.passwordHash || "";
+
+      document.getElementById("pwBtn").addEventListener("click", async () => {
+        const inputHash = await hashPwd(document.getElementById("pwInput").value);
+        if (inputHash === storedHash) {
+          document.getElementById("pwError").style.display = "none";
+          window.location.href = downloadUrl;
+        } else {
+          document.getElementById("pwError").style.display = "block";
+        }
+      });
+      document.getElementById("pwInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") document.getElementById("pwBtn").click();
+      });
+    } catch {
+      // Fallback: dapat't verify, just redirect
+      document.getElementById("dlSub").textContent = "Klik tombol di bawah untuk mendownload file.";
+      showDownloadButtons(downloadUrl, viewUrl);
+    }
+  } else {
+    document.getElementById("dlSub").textContent = "Klik tombol di bawah untuk mulai mendownload.";
+    showDownloadButtons(downloadUrl, viewUrl);
+  }
+}
+
+function showDownloadButtons(downloadUrl, viewUrl) {
+  document.getElementById("dlContent").innerHTML = `
+    <a href="${downloadUrl}" class="btn btn-accent dl-free" style="width:100%;display:flex;justify-content:center">
+      ⬇ Download Sekarang
+    </a>
+    <a href="${viewUrl}" target="_blank" class="btn btn-ghost dl-free" style="width:100%;display:flex;justify-content:center;margin-top:10px">
+      👁 Lihat di Google Drive
+    </a>`;
+}
+
+function showError(msg) {
+  document.getElementById("dlIcon").textContent = "⚠️";
+  document.getElementById("dlTitle").textContent = "Link Tidak Valid";
+  document.getElementById("dlSub").textContent = msg;
+}
+
+init();
+</script>
+</body>
+</html>

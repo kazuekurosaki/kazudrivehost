@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel — DriveHost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin-wrap { max-width: 900px; margin: 0 auto; padding: 40px 24px; }
+    .admin-title { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+    .admin-sub { color: var(--text2); margin-bottom: 40px; }
+
+    .admin-login { max-width: 400px; margin: 80px auto; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px 32px; text-align: center; }
+    .admin-login h2 { margin-bottom: 8px; }
+    .admin-login p { color: var(--text2); font-size: .9rem; margin-bottom: 24px; }
+    .admin-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; color: var(--text); font-family: inherit; font-size: .95rem; outline: none; margin-bottom: 16px; transition: border-color .2s; }
+    .admin-input:focus { border-color: var(--accent); }
+    .admin-error { color: var(--danger); font-size: .85rem; margin-top: 8px; display: none; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 40px; }
+    .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .stat-label { font-size: .78rem; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+    .stat-sub { font-size: .8rem; color: var(--text2); margin-top: 4px; }
+
+    .accounts-table { width: 100%; border-collapse: collapse; }
+    .accounts-table th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .accounts-table td { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+    .accounts-table tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+    .badge-active { background: rgba(34,197,94,.15); color: var(--success); }
+    .badge-full   { background: rgba(239,68,68,.15); color: var(--danger); }
+    .badge-ok     { background: rgba(0,229,195,.12); color: var(--accent); }
+
+    .progress-mini { height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .progress-mini-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+
+    .section-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; }
+    .section-box h3 { font-size: 1rem; font-weight: 600; margin-bottom: 20px; color: var(--text2); }
+    .refresh-btn { float: right; }
+    .loading-msg { text-align: center; color: var(--text3); padding: 32px 0; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="logo"><span class="logo-icon">⬡</span><span class="logo-text">DriveHost</span></a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">← Kembali</a>
+      <button class="btn btn-ghost" id="logoutBtn" style="display:none">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Login Gate -->
+<div id="loginGate">
+  <div class="admin-login">
+    <div style="font-size:2rem;margin-bottom:12px">🔐</div>
+    <h2>Admin Panel</h2>
+    <p>Masukkan password admin untuk melanjutkan.</p>
+    <input type="password" id="adminPwd" class="admin-input" placeholder="Admin password...">
+    <button class="btn btn-accent" style="width:100%" id="adminLoginBtn">Masuk</button>
+    <p class="admin-error" id="loginError">Password salah!</p>
+  </div>
+</div>
+
+<!-- Dashboard (hidden until logged in) -->
+<div id="dashboard" style="display:none">
+  <div class="admin-wrap">
+    <h1 class="admin-title">Admin Panel</h1>
+    <p class="admin-sub">Pantau penggunaan storage dan status akun Google Drive.</p>
+
+    <!-- Summary Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-label">Total Akun</div>
+        <div class="stat-value" id="statAccounts">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Akun Aktif</div>
+        <div class="stat-value" id="statActive">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Storage</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Terpakai</div>
+        <div class="stat-value" id="statUsed">—</div>
+      </div>
+    </div>
+
+    <!-- Accounts Table -->
+    <div class="section-box">
+      <h3>Status Akun Google Drive
+        <button class="btn btn-ghost refresh-btn" id="refreshBtn">↺ Refresh</button>
+      </h3>
+      <div id="accountsContainer">
+        <p class="loading-msg">Memuat data...</p>
+      </div>
+    </div>
+
+    <!-- Info box -->
+    <div class="section-box">
+      <h3>Cara Menambah Akun Baru</h3>
+      <ol style="color:var(--text2);font-size:.9rem;line-height:2;padding-left:20px">
+        <li>Buat akun Google baru atau siapkan akun yang ada.</li>
+        <li>Ikuti panduan OAuth2 Playground untuk mendapatkan <strong style="color:var(--text)">refresh token</strong> akun tersebut (lihat README).</li>
+        <li>Di Google Apps Script Editor, buka <strong style="color:var(--text)">Project Settings → Script Properties</strong>.</li>
+        <li>Tambah property baru: <code style="color:var(--accent)">ACCOUNT_3_REFRESH_TOKEN</code> (sesuaikan nomor urut).</li>
+        <li>Update variabel <code style="color:var(--accent)">TOTAL_ACCOUNTS</code> di <strong style="color:var(--text)">Code.gs</strong>.</li>
+        <li>Simpan dan deploy ulang Apps Script sebagai Web App baru.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  KONFIGURASI ADMIN — WAJIB DIISI
+// ============================================================
+const ADMIN_CONFIG = {
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/MASUKKAN_DEPLOYMENT_ID_ANDA/exec",
+  // Hash SHA-256 dari password admin Anda.
+  // Default password: "admin123" → ganti di sini dengan hash password Anda sendiri!
+  // Generate hash: buka browser console → crypto.subtle.digest('SHA-256', new TextEncoder().encode('password_anda'))
+  //                lalu konversi ke hex.
+  // Atau gunakan https://emn178.github.io/online-tools/sha256.html
+  ADMIN_PASSWORD_HASH: "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9", // = "admin123"
+};
+// ============================================================
+
+async function hashPwd(pwd) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pwd));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+document.getElementById("adminLoginBtn").addEventListener("click", async () => {
+  const pwd = document.getElementById("adminPwd").value;
+  const hash = await hashPwd(pwd);
+  if (hash === ADMIN_CONFIG.ADMIN_PASSWORD_HASH) {
+    document.getElementById("loginGate").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    document.getElementById("logoutBtn").style.display = "inline-flex";
+    loadDashboard();
+  } else {
+    document.getElementById("loginError").style.display = "block";
+  }
+});
+
+document.getElementById("adminPwd").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("adminLoginBtn").click();
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  document.getElementById("loginGate").style.display = "block";
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("logoutBtn").style.display = "none";
+  document.getElementById("adminPwd").value = "";
+});
+
+document.getElementById("refreshBtn").addEventListener("click", loadDashboard);
+
+async function loadDashboard() {
+  document.getElementById("accountsContainer").innerHTML = '<p class="loading-msg">Memuat data dari Apps Script...</p>';
+  document.getElementById("statAccounts").textContent = "—";
+  document.getElementById("statActive").textContent = "—";
+  document.getElementById("statTotal").textContent = "—";
+  document.getElementById("statUsed").textContent = "—";
+
+  try {
+    const res = await fetch(ADMIN_CONFIG.APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "adminStats", adminToken: ADMIN_CONFIG.ADMIN_PASSWORD_HASH }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || "Gagal mengambil data");
+    renderDashboard(data);
+  } catch (err) {
+    document.getElementById("accountsContainer").innerHTML =
+      `<p class="loading-msg" style="color:var(--danger)">Error: ${err.message}</p>`;
+  }
+}
+
+function fmtGB(bytes) { return (bytes / (1024**3)).toFixed(2) + " GB"; }
+
+function renderDashboard(data) {
+  const accounts = data.accounts || [];
+  const totalUsed  = accounts.reduce((s, a) => s + (a.usedBytes || 0), 0);
+  const totalQuota = accounts.reduce((s, a) => s + (a.quotaBytes || 0), 0);
+  const activeCount = accounts.filter(a => a.isCurrent).length;
+
+  document.getElementById("statAccounts").textContent = accounts.length;
+  document.getElementById("statActive").textContent = activeCount;
+  document.getElementById("statTotal").textContent = fmtGB(totalQuota);
+  document.getElementById("statUsed").textContent = fmtGB(totalUsed);
+
+  const table = document.createElement("table");
+  table.className = "accounts-table";
+  table.innerHTML = `
+    <thead><tr>
+      <th>#</th><th>Email</th><th>Digunakan</th><th>Kuota</th><th>Status</th>
+    </tr></thead>
+    <tbody id="accountsTbody"></tbody>`;
+
+  accounts.forEach((acc, i) => {
+    const pct = acc.quotaBytes ? Math.round((acc.usedBytes / acc.quotaBytes) * 100) : 0;
+    const isFull = pct >= 90;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="color:var(--text3)">${i + 1}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem">${acc.email || "Akun " + (i+1)}</td>
+      <td>
+        ${fmtGB(acc.usedBytes || 0)}
+        <div class="progress-mini">
+          <div class="progress-mini-fill" style="width:${Math.min(pct,100)}%;background:${isFull?'var(--danger)':pct>70?'#f59e0b':'linear-gradient(90deg,var(--accent),var(--accent2))'}"></div>
+        </div>
+        <small style="color:var(--text3)">${pct}% terpakai</small>
+      </td>
+      <td>${fmtGB(acc.quotaBytes || 0)}</td>
+      <td>
+        ${acc.isCurrent
+          ? '<span class="badge badge-active">● Aktif</span>'
+          : isFull
+            ? '<span class="badge badge-full">Penuh</span>'
+            : '<span class="badge badge-ok">Siap</span>'}
+      </td>`;
+    table.querySelector("tbody").appendChild(tr);
+  });
+
+  document.getElementById("accountsContainer").innerHTML = "";
+  document.getElementById("accountsContainer").appendChild(table);
+}
+</script>
+</body>
+</html>
